@@ -137,7 +137,7 @@ var C={mediatore:[4,'Gestione Separata INPS',1],avvocato:[4,'Cassa Forense',0],p
 var $=function(i){return document.getElementById(i)};
 function eur(v){return v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
 function calc(n){var c=C[$('cat').value],a=$('cat').value=='altro'?(parseFloat($('cc').value)||0):c[0],o=$('rg').value=='o';
-var comp=40*parseFloat($('cx').value)*n,sp=comp*.21,imp=comp+sp,cassa=$('ce').checked?imp*a/100:0,iva=o?(imp+cassa)*.22:0,rit=o&&$('rit').checked?comp*.2:0,bol=!o&&$('bo').checked&&imp+cassa>77.47?2:0;
+var comp=40*parseFloat($('cx').value)*n,sp=comp*.21,imp=comp+sp,cassa=$('ce').checked?imp*a/100:0,iva=o?(imp+cassa)*.22:0,rit=o&&$('rit').checked?(comp+sp+(c[1]=='Gestione Separata INPS'?cassa:0))*.2:0,bol=!o&&$('bo').checked&&imp+cassa>77.47?2:0;
 return{comp:comp,sp:sp,cassa:cassa,iva:iva,rit:rit,bol:bol,a:a,nome:c[1],tot:imp+cassa+iva+bol-rit}}
 function row(l,v){return '<div class="r"><span>'+l+'</span><span>'+v+'</span></div>'}
 function draw(){var n=Math.min(50,Math.max(1,parseInt($('ns').value)||1)),o=$('rg').value=='o',u=calc(1),t=calc(n);
@@ -249,7 +249,7 @@ function calcDivorzile(d) {
     type: 'Assegno divorzile',
     monthly, annual: monthly * 12, min, max,
     coeff: coeffClamped, coeffRaw: coeff, clamped, diff, steps, data: d,
-    motivIntro: `Il calcolo è condotto in linea con i principi affermati dalle Sezioni Unite della Corte di Cassazione con la sentenza n. 18287/2018, che riconoscono all'assegno divorzile una triplice funzione — assistenziale, compensativa e perequativa. Muovendo dal differenziale reddituale di ${fmtEur(diff)} mensili, la componente assistenziale è modulata per durata, età e capacità lavorativa; la componente compensativa valorizza il contributo (${CONTRIB_LABEL[d.contributo].toLowerCase()}) fornito dal richiedente alla conduzione familiare e alla formazione del patrimonio comune; la componente perequativa tiene conto delle rinunce professionali (${RINUNCE_LABEL[d.rinunce].toLowerCase()}) sostenute. Il coefficiente complessivo applicato è del ${pct(coeffClamped)}${clamped ? ' (valore ricondotto entro i limiti del 10%–50%)' : ''}.`,
+    motivIntro: `Il calcolo è condotto in linea con i principi affermati dalle Sezioni Unite della Corte di Cassazione con la sentenza n. 18287/2018, che riconoscono all'assegno divorzile una triplice funzione — assistenziale, compensativa e perequativa. Muovendo dal differenziale reddituale di ${fmtEur(diff)} mensili, la componente assistenziale è modulata per durata, età e capacità lavorativa; la componente compensativa valorizza il contributo (${CONTRIB_LABEL[d.contributo].toLowerCase()}) fornito dal richiedente alla conduzione familiare e alla formazione del patrimonio comune; ${d.rinunce === 'nessuno' ? 'non sono indicate rinunce professionali da riequilibrare.' : `la componente perequativa tiene conto delle rinunce professionali (${RINUNCE_LABEL[d.rinunce].toLowerCase()}) sostenute.`} Il coefficiente complessivo applicato è del ${pct(coeffClamped)}${clamped ? ' (valore ricondotto entro i limiti del 10%–50%)' : ''}.`,
   };
 }
 
@@ -328,6 +328,7 @@ if(t=='figli'){var k=[];for(var i=1;i<=+$('f-n').value;i++)k.push({eta:val('ke'+
 r=calcFigli({figli:k,reddA:val('f-a',1,0,1e8,'Reddito del genitore A'),reddB:val('f-b',1,0,1e8,'Reddito del genitore B'),tempoA:val('f-t',1,0,100,'Tempo presso il genitore A'),abitazione:val('f-ab',0,0,1e7,'Costo dell\'abitazione'),obbligato:$('f-ob').value});
 if(r.tempoObb>.5)throw 'Indica come genitore che versa quello presso cui i figli stanno meno tempo.'}
 else{var n=Math.floor(val('a-nf',0,0,10,'Figli a carico'));var d={reddObb:val('a-ro',1,0,1e8,'Reddito dell\'obbligato'),reddRic:val('a-rr',1,0,1e8,'Reddito del richiedente'),durata:val('a-du',1,0,80,'Durata del matrimonio'),eta:val('a-et',1,18,110,'Età del richiedente'),capacita:$('a-ca').value,figli:n>0,figliNum:n,tenore:$('a-te').value,contributo:$('a-co').value,rinunce:$('a-ri').value};
+if(d.reddRic>=d.reddObb)throw 'Il reddito del richiedente non è inferiore a quello dell’obbligato: senza divario di reddito il calcolatore non stima alcun assegno.';
 r=(t=='divorzile'?calcDivorzile:calcConiuge)(d)}
 var h='<div class="tot" style="grid-template-columns:1fr"><div>Importo mensile orientativo<b>'+fmtEur(r.monthly)+'</b><small>'+fmtEur(r.annual)+' all\'anno · intervallo '+fmtEur(r.min)+' – '+fmtEur(r.max)+'</small></div></div><h3>Criteri considerati</h3><p>'+r.motivIntro+'</p>';
 if(t=='figli'){r.detail.forEach(function(f){h+=row('Figlio '+f.n+' ('+f.fascia+'): base '+fmtEur(f.baseAgg)+', spese '+fmtEur(f.spese),fmtEur(f.tot))});h+=row('Quota abitazione (30%)',fmtEur(r.quotaAbitazione))+row('<strong>Fabbisogno mensile</strong>','<strong>'+fmtEur(r.fabbisognoTotale)+'</strong>')}
